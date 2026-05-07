@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Class 8 Portal - Madrasa Online</title>
+    <style>
+        :root {
+            --primary-color: #2a5a3a;
+            --secondary-color: #1e3c2c;
+            --accent-color: #f39c12;
+            --danger-color: #e74c3c;
+            --bg-light: #f5f7fa;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background: var(--bg-light); color: #333; line-height: 1.6; }
+
+        .header {
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            color: white; padding: 1.5rem 1rem; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .header h1 { font-size: 1.5rem; margin-bottom: 5px; }
+        .admin-btn {
+            background: var(--accent-color); color: #fff; border: none; padding: 8px 20px;
+            border-radius: 30px; font-weight: bold; cursor: pointer; margin-top: 15px;
+        }
+
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 15px; }
+
+        .notice-board {
+            background: #fff; border-radius: 15px; padding: 1.5rem; margin-bottom: 2rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05); border-top: 5px solid var(--danger-color);
+        }
+        .notice-list { list-style: none; }
+        .notice-list li { padding: 10px 0; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        .urgent { color: var(--danger-color); font-weight: bold; }
+
+        .subjects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .subject-card {
+            background: white; border-radius: 15px; overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: 0.3s; border: 1px solid #eee;
+        }
+        .subject-header { background: var(--primary-color); color: white; padding: 12px; text-align: center; font-weight: bold; }
+        .subject-body { padding: 15px; }
+        .preview-box { background: #f9f9f9; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.85rem; border-left: 4px solid #ddd; }
+        .hw-box { border-left-color: var(--accent-color); }
+        .sug-box { border-left-color: #3498db; }
+        .view-btn { background: var(--primary-color); color: white; width: 100%; padding: 10px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+
+        .admin-panel { display: none; background: #fff; padding: 20px; border-radius: 15px; margin-top: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .admin-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; background: #f0f2f5; padding: 10px; border-radius: 10px; }
+        .tab-btn { padding: 8px 15px; border: none; border-radius: 20px; cursor: pointer; background: #fff; font-size: 0.85rem; }
+        .tab-btn.active { background: var(--primary-color); color: white; }
+        .tab-content { display: none; padding: 15px 0; }
+        .tab-content.active { display: block; }
+
+        input, textarea, select { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; }
+        .list-item { display: flex; justify-content: space-between; align-items: center; background: #f8f9fa; padding: 10px; margin: 5px 0; border-radius: 8px; font-size: 0.85rem; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 15px; }
+        .modal-content { background: #fff; padding: 25px; border-radius: 20px; width: 100%; max-width: 500px; max-height: 85vh; overflow-y: auto; position: relative; }
+        .close-modal { position: absolute; right: 20px; top: 15px; font-size: 24px; cursor: pointer; }
+
+        footer { background: var(--secondary-color); color: white; text-align: center; padding: 20px; margin-top: 40px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>📚 গাজিরচট মদিনাতুল উলুম ফাযিল মাদ্রাসা</h1>
+    <p>অষ্টম শ্রেণি | ডিজিটাল শিক্ষা পোর্টাল</p>
+    <button class="admin-btn" id="openAdminBtn">🔐 অ্যাডমিন প্যানেল</button>
+</div>
+
+<div class="container" id="publicView">
+    <div class="notice-board">
+        <h3>📢 নোটিশ বোর্ড</h3>
+        <ul class="notice-list" id="noticeList">ডেটা লোড হচ্ছে...</ul>
+    </div>
+    <h2>📖 পাঠ্যবিষয়সমূহ</h2>
+    <div class="subjects-grid" id="subjectsGrid"></div>
+    
+    <div style="margin-top: 30px;">
+        <h3>👨‍🏫 আমাদের শিক্ষকবৃন্দ</h3>
+        <div id="teachersGrid" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;"></div>
+    </div>
+</div>
+
+<div id="adminPanel" class="container admin-panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2>⚙️ কন্ট্রোল প্যানেল</h2>
+        <button onclick="logout()" style="background: var(--danger-color); color:white; border:none; padding:5px 15px; border-radius:5px; cursor:pointer;">বন্ধ করুন</button>
+    </div>
+    <div class="admin-tabs">
+        <button class="tab-btn active" onclick="showTab('hw-tab', this)">হোমওয়ার্ক</button>
+        <button class="tab-btn" onclick="showTab('sug-tab', this)">সাজেশন</button>
+        <button class="tab-btn" onclick="showTab('res-tab', this)">রিসোর্স</button>
+        <button class="tab-btn" onclick="showTab('not-tab', this)">নোটিশ</button>
+        <button class="tab-btn" onclick="showTab('tea-tab', this)">শিক্ষক</button>
+    </div>
+
+    <div id="hw-tab" class="tab-content active">
+        <select id="hwSubSelect" onchange="renderAdminList('homework')"></select>
+        <textarea id="hwInput" placeholder="হোমওয়ার্ক লিখুন..."></textarea>
+        <button class="view-btn" onclick="addItem('homework')">যোগ করুন</button>
+        <div id="adminHwList"></div>
+    </div>
+
+    <div id="sug-tab" class="tab-content">
+        <select id="sugSubSelect" onchange="renderAdminList('suggestion')"></select>
+        <textarea id="sugInput" placeholder="সাজেশন লিখুন..."></textarea>
+        <button class="view-btn" onclick="addItem('suggestion')">যোগ করুন</button>
+        <div id="adminSugList"></div>
+    </div>
+
+    <div id="res-tab" class="tab-content">
+        <select id="resSubSelect" onchange="renderAdminList('resource')"></select>
+        <input type="text" id="resTitle" placeholder="শিরোনাম">
+        <input type="text" id="resUrl" placeholder="লিংক">
+        <button class="view-btn" onclick="addItem('resource')">যোগ করুন</button>
+        <div id="adminResList"></div>
+    </div>
+
+    <div id="not-tab" class="tab-content">
+        <input type="text" id="notTitle" placeholder="শিরোনাম">
+        <textarea id="notDesc" placeholder="বিস্তারিত"></textarea>
+        <label><input type="checkbox" id="isUrgent"> জরুরি</label>
+        <button class="view-btn" onclick="addItem('notice')">পাবলিশ</button>
+        <div id="adminNoticeList"></div>
+    </div>
+
+    <div id="tea-tab" class="tab-content">
+        <input type="text" id="teaName" placeholder="নাম">
+        <input type="text" id="teaSub" placeholder="বিষয়">
+        <button class="view-btn" onclick="addItem('teacher')">যোগ করুন</button>
+        <div id="adminTeaList"></div>
+    </div>
+</div>
+
+<div id="loginModal" class="modal-overlay">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal('loginModal')">&times;</span>
+        <h3>অ্যাডমিন লগইন</h3>
+        <input type="password" id="adminPass" placeholder="পাসওয়ার্ড">
+        <button class="view-btn" onclick="checkLogin()">প্রবেশ</button>
+    </div>
+</div>
+
+<footer>
+    <p>&copy; ২০২৬ গাজিরচট মদিনাতুল উলুম ফাযিল মাদ্রাসা</p>
+</footer>
+
+<script>
+    const DB_URL = "https://madrashaportal-default-rtdb.firebaseio.com/data.json";
+    const subjects = ['বাংলা', 'ইংরেজি', 'গণিত', 'বিজ্ঞান', 'সামাজিক বিজ্ঞান', 'কুরআন মাজিদ', 'তাজবিদ', 'আরাবিয়া'];
+    
+    let db = { homework: {}, suggestion: {}, resource: {}, notices: [], teachers: [] };
+
+    async function init() {
+        try {
+            const res = await fetch(DB_URL);
+            const data = await res.json();
+            if(data) {
+                db = data;
+                // Ensure all subjects exist in the structure
+                subjects.forEach(s => {
+                    if(!db.homework[s]) db.homework[s] = [];
+                    if(!db.suggestion[s]) db.suggestion[s] = [];
+                    if(!db.resource[s]) db.resource[s] = [];
+                });
+            } else {
+                subjects.forEach(s => { db.homework[s] = []; db.suggestion[s] = []; db.resource[s] = []; });
+            }
+            populateDropdowns();
+            renderPublic();
+        } catch (e) { console.error("Database load error"); }
+    }
+
+    async function saveDB() {
+        await fetch(DB_URL, { method: 'PUT', body: JSON.stringify(db) });
+    }
+
+    function populateDropdowns() {
+        const ids = ['hwSubSelect', 'sugSubSelect', 'resSubSelect'];
+        ids.forEach(id => {
+            document.getElementById(id).innerHTML = subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+        });
+    }
+
+    function renderPublic() {
+        document.getElementById('noticeList').innerHTML = (db.notices || []).map(n => 
+            `<li class="${n.urgent ? 'urgent' : ''}"><b>${n.title}</b> - ${n.desc}</li>`).join('') || '<li>কোনো নোটিশ নেই</li>';
+
+        document.getElementById('subjectsGrid').innerHTML = subjects.map(s => {
+            const hw = db.homework[s] || [];
+            const sug = db.suggestion[s] || [];
+            return `
+                <div class="subject-card">
+                    <div class="subject-header">📘 ${s}</div>
+                    <div class="subject-body">
+                        <div class="preview-box hw-box">📝 <b>HW:</b> ${hw.length ? hw[hw.length-1].substring(0,30) : 'নেই'}</div>
+                        <div class="preview-box sug-box">🎯 <b>সাজেশন:</b> ${sug.length ? sug[sug.length-1].substring(0,30) : 'নেই'}</div>
+                        <button class="view-btn" onclick="showDetails('${s}')">বিস্তারিত</button>
+                    </div>
+                </div>`;
+        }).join('');
+
+        document.getElementById('teachersGrid').innerHTML = (db.teachers || []).map(t => 
+            `<div style="background:white; padding:8px 15px; border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1); border-left:4px solid var(--primary-color);">
+                <b>${t.name}</b><br><small>${t.sub}</small></div>`).join('');
+    }
+
+    function showDetails(sub) {
+        const hws = db.homework[sub] || [];
+        const sugs = db.suggestion[sub] || [];
+        const ress = db.resource[sub] || [];
+        const html = `
+            <div id="detailsModal" class="modal-overlay" style="display:flex">
+                <div class="modal-content">
+                    <span class="close-modal" onclick="this.parentElement.parentElement.remove()">&times;</span>
+                    <h2>📖 ${sub}</h2>
+                    <div style="margin-top:15px;"><h4>📌 হোমওয়ার্ক</h4><ul>${hws.map(h => `<li>${h}</li>`).join('') || '<li>নেই</li>'}</ul></div>
+                    <div style="margin-top:15px;"><h4>🎯 সাজেশন</h4><ul>${sugs.map(s => `<li>${s}</li>`).join('') || '<li>নেই</li>'}</ul></div>
+                    <div style="margin-top:15px;"><h4>📚 রিসোর্স</h4><ul>${ress.map(r => `<li><a href="${r.url}" target="_blank">${r.title}</a></li>`).join('') || '<li>নেই</li>'}</ul></div>
+                </div>
+            </div>`;
+        document.body.insertAdjacentHTML('beforeend', html);
+    }
+
+    async function addItem(type) {
+        if(type === 'homework') {
+            const sub = document.getElementById('hwSubSelect').value;
+            const val = document.getElementById('hwInput').value.trim();
+            if(val) { if(!db.homework[sub]) db.homework[sub] = []; db.homework[sub].push(val); document.getElementById('hwInput').value = ''; }
+        } else if(type === 'suggestion') {
+            const sub = document.getElementById('sugSubSelect').value;
+            const val = document.getElementById('sugInput').value.trim();
+            if(val) { if(!db.suggestion[sub]) db.suggestion[sub] = []; db.suggestion[sub].push(val); document.getElementById('sugInput').value = ''; }
+        } else if(type === 'resource') {
+            const sub = document.getElementById('resSubSelect').value;
+            const t = document.getElementById('resTitle').value.trim();
+            const u = document.getElementById('resUrl').value.trim();
+            if(t && u) { if(!db.resource[sub]) db.resource[sub] = []; db.resource[sub].push({title: t, url: u}); document.getElementById('resTitle').value = ''; document.getElementById('resUrl').value = ''; }
+        } else if(type === 'notice') {
+            const t = document.getElementById('notTitle').value.trim();
+            const d = document.getElementById('notDesc').value.trim();
+            const u = document.getElementById('isUrgent').checked;
+            if(t) { if(!db.notices) db.notices = []; db.notices.unshift({title: t, desc: d, urgent: u}); }
+        } else if(type === 'teacher') {
+            const n = document.getElementById('teaName').value.trim();
+            const s = document.getElementById('teaSub').value.trim();
+            if(n) { if(!db.teachers) db.teachers = []; db.teachers.push({name: n, sub: s}); }
+        }
+        await saveDB();
+        renderPublic();
+        renderAdminList(type);
+        alert('সফল!');
+    }
+
+    function renderAdminList(type) {
+        let html = '';
+        if(['homework', 'suggestion', 'resource'].includes(type)) {
+            const prefix = type === 'homework' ? 'hw' : type === 'suggestion' ? 'sug' : 'res';
+            const sub = document.getElementById(prefix + 'SubSelect').value;
+            const items = db[type][sub] || [];
+            html = items.map((item, i) => `<div class="list-item"><span>${type === 'resource' ? item.title : item}</span><button onclick="deleteItem('${type}', '${sub}', ${i})">🗑️</button></div>`).join('');
+            document.getElementById(`admin${type.charAt(0).toUpperCase() + type.slice(1)}List`).innerHTML = html;
+        } else {
+            const items = type === 'notice' ? db.notices : db.teachers;
+            html = (items || []).map((item, i) => `<div class="list-item"><span>${type === 'notice' ? item.title : item.name}</span><button onclick="deleteItem('${type}', null, ${i})">🗑️</button></div>`).join('');
+            document.getElementById(`admin${type === 'notice' ? 'Notice' : 'Tea'}List`).innerHTML = html;
+        }
+    }
+
+    async function deleteItem(type, sub, index) {
+        if(confirm('মুছতে চান?')) {
+            if(sub !== 'null') db[type][sub].splice(index, 1);
+            else if(type === 'notice') db.notices.splice(index, 1);
+            else db.teachers.splice(index, 1);
+            await saveDB();
+            renderAdminList(type);
+            renderPublic();
+        }
+    }
+
+    function showTab(id, btn) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+        const typeMap = { 'hw-tab': 'homework', 'sug-tab': 'suggestion', 'res-tab': 'resource', 'not-tab': 'notice', 'tea-tab': 'teacher' };
+        renderAdminList(typeMap[id]);
+    }
+
+    function checkLogin() {
+        if(document.getElementById('adminPass').value === 'yeasin321') {
+            document.getElementById('loginModal').style.display = 'none';
+            document.getElementById('publicView').style.display = 'none';
+            document.getElementById('adminPanel').style.display = 'block';
+            renderAdminList('homework');
+        } else alert('ভুল পাসওয়ার্ড!');
+    }
+
+    function logout() { location.reload(); }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    document.getElementById('openAdminBtn').onclick = () => document.getElementById('loginModal').style.display = 'flex';
+
+    init();
+</script>
+</body>
+</html>
